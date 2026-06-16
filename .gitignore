@@ -1,0 +1,28 @@
+# Maven
+target/
+*.class
+*.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Reports
+target/karate-reports/
+target/allure-results/
+target/allure-report/
+target/gatling/
+
+# SSH keys
+*.pem
+*.key

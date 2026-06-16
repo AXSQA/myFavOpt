@@ -1,0 +1,404 @@
+===== My Favorites optimize API test =====
+
+#1 - BFF to call member GET /v2/member/favorites
+
+curl -k --location 'https://172.16.177.10/wSDK/v2/api/members_curling_endpoint.php' \
+--header 'method: GET' \
+--header 'url: https://mstation-mem-svc.sit.pay.axs.com.sg:8443/v2/member/favorites' \
+--header 'axs-service-account-uid: a75dcd4b-6de2-41f9-907e-150aea862431' \
+--header 'Content-Type: application/json' \
+--data '{
+    "size": "10",
+    "page": "0",
+    "sort": ""
+}' > hxxtestgetmyfav.json
+
+
+//DO NOT USE, just a reference for member V1 API!
+curl -k --location 'https://172.16.177.10/wSDK/v2/api/members_curling_endpoint.php' \
+--header 'method: GET' \
+--header 'url: https://mstation-mem-svc.sit.pay.axs.com.sg:8443/v1/member/favourite' \
+--header 'axs-service-account-uid: a75dcd4b-6de2-41f9-907e-150aea862431' \
+--header 'Content-Type: application/json' \
+--data '{
+    "size": "10",
+    "page": "0",
+    "sort": ""
+}' > hxxtestgetmyfav_v1.json
+
+
+#2 - BFF to call BO service to get BO details based on BO ID.
+Step 1: copy aws_sit.pem file into test folder.
+
+Step 2: run command "ssh -i aws_sit.pem -L 8877:bo-service-api.sit.pay.axs.com.sg:443 ubuntu@10.112.21.99" to login the test server.
+
+Step 3: open another terminal to get access token. Once get it, manual copy out the access token for step 4 to use.
+
+curl -sk -X POST 'https://kcd-int1.sit.pay.axs.com.sg:8080/realms/axs/protocol/openid-connect/token' \
+-H 'Content-Type: application/x-www-form-urlencoded' \
+--data-urlencode 'grant_type=client_credentials' \
+--data-urlencode 'client_id=internal-services' \
+--data-urlencode 'client_secret=8Kpk2BmV4mIfqvgmHmrhgQ0j8PSKUn3H'
+
+Result:
+{"access_token":"eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJkaUsxQjhYYzJ5S2R1V1N1RFJldGJVOFBwNXJpWGIxcExYV2ljTnAyT1hNIn0.eyJleHAiOjE3ODEwOTQzNjIsImlhdCI6MTc4MTA5NDA2MiwianRpIjoiYTNlMzI2MjUtNWJhOC00YjY3LTgyMTQtNGNjOTRhZDg2M2ExIiwiaXNzIjoiaHR0cHM6Ly9rY2QtaW50MS5zaXQucGF5LmF4cy5jb20uc2c6ODA4MC9yZWFsbXMvbXN0YXRpb24iLCJhdWQiOlsicmVhbG0tbWFuYWdlbWVudCIsImFjY291bnQiXSwic3ViIjoiYTY3NDk4ZDItMWJjNy00ZTE5LTljMGItYjMwMzE3NmI0ZTlkIiwidHlwIjoiQmVhcmVyIiwiYXpwIjoibXN0YXRpb24tYmZmIiwiYWNyIjoiMSIsImFsbG93ZWQtb3JpZ2lucyI6WyIvKiJdLCJyZWFsbV9hY2Nlc3MiOnsicm9sZXMiOlsiZGVmYXVsdC1yb2xlcy1tc3RhdGlvbiIsIm9mZmxpbmVfYWNjZXNzIiwidW1hX2F1dGhvcml6YXRpb24iXX0sInJlc291cmNlX2FjY2VzcyI6eyJyZWFsbS1tYW5hZ2VtZW50Ijp7InJvbGVzIjpbIm1hbmFnZS11c2VycyIsInZpZXctY2xpZW50cyIsInF1ZXJ5LWNsaWVudHMiXX0sImFjY291bnQiOnsicm9sZXMiOlsibWFuYWdlLWFjY291bnQiLCJtYW5hZ2UtYWNjb3VudC1saW5rcyIsInZpZXctcHJvZmlsZSJdfX0sInNjb3BlIjoicHJvZmlsZSBlbWFpbCIsImNsaWVudEhvc3QiOiIxOTIuMTY4LjkyLjEyNyIsImVtYWlsX3ZlcmlmaWVkIjpmYWxzZSwicHJlZmVycmVkX3VzZXJuYW1lIjoic2VydmljZS1hY2NvdW50LW1zdGF0aW9uLWJmZiIsImNsaWVudEFkZHJlc3MiOiIxOTIuMTY4LjkyLjEyNyIsImNsaWVudF9pZCI6Im1zdGF0aW9uLWJmZiJ9.cT0cXZmnb8itk7zFL5yptPeP0YewH_RdjI_IP3ucZ6-3QGkZjcVA_OxiXRktZ22VY25BprU60htscVPxC3kZmJLp9ELKy9QSi0XvQy4nmFFH_-qTREEkbE-wG9MkMeLfTS2kD3Zdd-yKdTzO-JxiW6zoAPL9w05lqC9ggLBlGlpVqazPEPSuhtCJiYc965NAPymKeGaoYzE6FAn7YDhvq538M18JLDMU7nMcbMxzu-iq1Pji8WP7oKMk9TvPRWADIbMcKI7a2cUkvgwKG1czogvmRIkhtAsAsb9xzBd7JnDMtfNFfR2PhcRaXtrZAij2LL1O7Rerz7L0uyqJ30xQkQ","expires_in":300,"refresh_expires_in":0,"token_type":"Bearer","not-before-policy":0,"scope":"profile email"}
+
+
+Step 4: call BO service "GET v1/bos/billers" to retrieve BO details based on the query BOID
+
+//USE THIS!!!
+curl -i -X GET 'https://bo-service-api.sit.pay.axs.com.sg/v1/internal/billers?bo_ids=20149001,20257001,20154002' \
+--header "Authorization: Bearer $AUTH_TOKEN"
+
+Result:
+HTTP/2 200 
+date: Thu, 11 Jun 2026 00:52:48 GMT
+content-type: application/json
+content-length: 11491
+vary: Origin
+vary: Access-Control-Request-Method
+vary: Access-Control-Request-Headers
+x-content-type-options: nosniff
+x-xss-protection: 0
+cache-control: no-cache, no-store, max-age=0, must-revalidate
+pragma: no-cache
+expires: 0
+x-frame-options: DENY
+
+{"data":{"content":[{"biller_id":"201490","biller_name":"Courts","biller_status":"LIVE","metadata":{"legal_name":"COURTS (SINGAPORE) PTE. LTD."},"biller_images":[],"biller_notes":{},"biller_agreement_start_date":"2006-11-07","biller_agreement_end_date":null,"biller_effective_start_date":"2006-11-07","biller_effective_end_date":null,"feature_map":{"favourites_enabled":null},"services":[{"bo_id":"20149001","service_id":"01","service_name":"Bill","service_status":"LIVE","service_images":[{"identifier":"logo","url":"https://e-station.axs.com.sg/wSDK/image/bo/BO_courts.svg","metadata":{"image_format":"svg"}}],"form_fields":[{"id":"accountNo","name":"accountNo","label":"Account No.","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"string","placeholder":"","required":true,"read_only":false,"attributes":[{"key":"minlength","value":"12"},{"key":"maxlength","value":"16"},{"key":"autocomplete","value":"off"}],"validation_regex":"[0-9]{12,16}","internal_use":false,"default":null},{"id":"contactNo","name":"contactNo","label":"Contact No.","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"string","placeholder":"","required":true,"read_only":false,"attributes":[{"key":"minlength","value":"8"},{"key":"maxlength","value":"8"},{"key":"autocomplete","value":"off"}],"validation_regex":"[3689]\\d{7}","internal_use":false,"default":null},{"id":"amountPaid","name":"amountPaid","label":"Amount (S$)","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"number","placeholder":"","required":true,"read_only":false,"attributes":[{"key":"minlength","value":"1"},{"key":"maxlength","value":""},{"key":"min","value":"5.00"},{"key":"max","value":""},{"key":"autocomplete","value":"off"}],"validation_regex":"","internal_use":false,"default":null},{"id":"description","name":"description","label":"Bill Nickname (optional - for My Favorites)","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"string","placeholder":"","required":false,"read_only":false,"attributes":[{"key":"maxlength","value":"50"},{"key":"autocomplete","value":"off"},{"key":"conditional_visibility","value":"conditionally rendered in php template"}],"validation_regex":null,"internal_use":true,"default":null}],"service_notes":{},"service_agreement_start_date":"2006-11-07","service_agreement_end_date":null,"service_effective_start_date":"2006-11-07","service_effective_end_date":null,"settlement_effective_start_date":"2006-11-07","settlement_effective_end_date":null,"fixed_fee":null,"percentage_fee":null,"minimum_bill_amount":"5","maximum_bill_amount":"20000","bill_check_type":"STATIC","accepted_schemes":[],"accepted_payment_modes":[],"category_code":"GENERAL","metadata":{"display_name":"COURTS (Singapore) Ltd","ereceipt_name":"Courts","category_chart":{"name":"Home Services","colour":"#76CFE9"}},"feature_map":{"reminder_type":"AUTO_AFTER_3MONTHS","favourites_enabled":"Y","recurring_enabled":"Y","allow_bill_overpay":"N","allow_bill_stacking":"Y"},"supported_channels":["AXS_APP","AXS_WEB","INTERNATIONAL_CONNEX","PARTNER_WEBVIEW_BOC","PARTNER_WEBVIEW_DBS_PAYLAH","PARTNER_WEBVIEW_HUAWEI_PETAL","PARTNER_WEBVIEW_MAYBANK","PARTNER_WEBVIEW_OCBC","PARTNER_WEBVIEW_SGEBIZ","PARTNER_WEBVIEW_UNIONPAY_YUN_SHAN_FU"]}]},{"biller_id":"201540","biller_name":"Mitsubishi HC Capital Asia Pacific","biller_status":"LIVE","metadata":{"legal_name":"HITACHI CAPITAL ASIA PACIFIC PTE. LTD."},"biller_images":[],"biller_notes":{},"biller_agreement_start_date":"2007-03-29","biller_agreement_end_date":null,"biller_effective_start_date":"2007-03-29","biller_effective_end_date":null,"feature_map":{"favourites_enabled":null},"services":[{"bo_id":"20154002","service_id":"02","service_name":"Short Term Rental / Workshop Services","service_status":"LIVE","service_images":[{"identifier":"logo","url":"https://e-station.axs.com.sg/wSDK/image/bo/BO_mitsubishi.svg","metadata":{"image_format":"svg"}}],"form_fields":[{"id":"inputType","name":"inputType","label":"inputType","value":null,"description":null,"component":"hidden","input_type":null,"options":[],"type":"string","placeholder":"","required":false,"read_only":false,"attributes":[],"validation_regex":null,"internal_use":true,"default":null},{"id":"accountNo","name":"accountNo","label":"NRIC/FIN No.","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"string","placeholder":"","required":true,"read_only":false,"attributes":[{"key":"minlength","value":"8"},{"key":"maxlength","value":"10"},{"key":"autocomplete","value":"off"}],"validation_regex":"[a-zA-Z0-9_-]{8,10}","internal_use":false,"default":null},{"id":"vehicleNo","name":"vehicleNo","label":"Vehicle No.","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"string","placeholder":"","required":true,"read_only":false,"attributes":[{"key":"minlength","value":"1"},{"key":"maxlength","value":"8"},{"key":"autocomplete","value":"off"}],"validation_regex":"[A-Z0-9]{1,8}","internal_use":false,"default":null},{"id":"contactNo","name":"contactNo","label":"Contact No.","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"string","placeholder":"","required":true,"read_only":false,"attributes":[{"key":"minlength","value":"8"},{"key":"maxlength","value":"8"},{"key":"autocomplete","value":"off"}],"validation_regex":"[3689]\\d{7}","internal_use":false,"default":null},{"id":"amountPaid","name":"amountPaid","label":"Amount (S$)","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"number","placeholder":"","required":true,"read_only":false,"attributes":[{"key":"minlength","value":"1"},{"key":"maxlength","value":""},{"key":"min","value":"5.00"},{"key":"max","value":""},{"key":"autocomplete","value":"off"}],"validation_regex":"","internal_use":false,"default":null},{"id":"description","name":"description","label":"Bill Nickname (optional - for My Favorites)","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"string","placeholder":"","required":false,"read_only":false,"attributes":[{"key":"maxlength","value":"50"},{"key":"autocomplete","value":"off"},{"key":"conditional_visibility","value":"conditionally rendered in php template"}],"validation_regex":null,"internal_use":true,"default":null}],"service_notes":{"note_container":"Note:<br>Payments made at AXS will be processed as follows:<ul type=\"dash\"><li>Monday to Thursday (before 9pm) - Next business day</li><li>Monday to Thursday (after 9pm) - After 1 business day</li><li>Friday, Saturday, Sunday &amp; Public Holidays - Next business day</li></ul>"},"service_agreement_start_date":"2017-11-23","service_agreement_end_date":null,"service_effective_start_date":"2017-11-23","service_effective_end_date":null,"settlement_effective_start_date":"2017-11-23","settlement_effective_end_date":null,"fixed_fee":null,"percentage_fee":null,"minimum_bill_amount":"5","maximum_bill_amount":"20000","bill_check_type":"STATIC","accepted_schemes":[],"accepted_payment_modes":[],"category_code":"GENERAL","metadata":{"display_name":"Mitsubishi HC Capital Asia Pacific Pte Ltd","ereceipt_name":"Mitsubishi HC Capital Asia Pacific - Short Term Rental / Workshop Services","category_chart":{"name":"General","colour":"#AF1B45"}},"feature_map":{"reminder_type":"AUTO_AFTER_3MONTHS","favourites_enabled":"Y","recurring_enabled":"Y","allow_bill_overpay":"N","allow_bill_stacking":"Y"},"supported_channels":["AXS_APP","AXS_WEB","INTERNATIONAL_CONNEX","PARTNER_WEBVIEW_BOC","PARTNER_WEBVIEW_DBS_PAYLAH","PARTNER_WEBVIEW_HUAWEI_PETAL","PARTNER_WEBVIEW_MAYBANK","PARTNER_WEBVIEW_OCBC","PARTNER_WEBVIEW_SGEBIZ","PARTNER_WEBVIEW_UNIONPAY_YUN_SHAN_FU"]}]},{"biller_id":"202570","biller_name":"DHL Express","biller_status":"LIVE","metadata":{"legal_name":"DHL EXPRESS (SINGAPORE) PTE. LTD."},"biller_images":[],"biller_notes":{},"biller_agreement_start_date":"2013-12-26","biller_agreement_end_date":null,"biller_effective_start_date":"2013-12-26","biller_effective_end_date":null,"feature_map":{"favourites_enabled":null},"services":[{"bo_id":"20257001","service_id":"01","service_name":"Bill Payment","service_status":"LIVE","service_images":[{"identifier":"logo","url":"https://e-station.axs.com.sg/wSDK/image/bo/BO_dhl.svg","metadata":{"image_format":"svg"}}],"form_fields":[{"id":"accountNo","name":"accountNo","label":"Invoice No.","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"string","placeholder":"","required":true,"read_only":false,"attributes":[{"key":"minlength","value":"9"},{"key":"maxlength","value":"13"},{"key":"autocomplete","value":"off"}],"validation_regex":"[a-zA-Z0-9_-]{9,13}","internal_use":false,"default":null},{"id":"contactNo","name":"contactNo","label":"Contact No.","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"string","placeholder":"","required":false,"read_only":false,"attributes":[{"key":"minlength","value":"8"},{"key":"maxlength","value":"8"},{"key":"autocomplete","value":"off"}],"validation_regex":"[3689]\\d{7}","internal_use":false,"default":null},{"id":"amountPaid","name":"amountPaid","label":"Amount (S$)","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"number","placeholder":"","required":true,"read_only":false,"attributes":[{"key":"minlength","value":"1"},{"key":"maxlength","value":""},{"key":"min","value":"0.01"},{"key":"max","value":""},{"key":"autocomplete","value":"off"}],"validation_regex":"","internal_use":false,"default":null},{"id":"description","name":"description","label":"Bill Nickname (optional - for My Favorites)","value":null,"description":null,"component":"input","input_type":"text","options":[],"type":"string","placeholder":"","required":false,"read_only":false,"attributes":[{"key":"maxlength","value":"50"},{"key":"autocomplete","value":"off"},{"key":"conditional_visibility","value":"conditionally rendered in php template"}],"validation_regex":null,"internal_use":true,"default":null}],"service_notes":{"note_container":"Note:<br><ul type=\"dash\"> <li>Payments made before 11:59 pm will be updated by 3 working days.</li></ul>"},"service_agreement_start_date":"2013-12-26","service_agreement_end_date":null,"service_effective_start_date":"2013-12-26","service_effective_end_date":null,"settlement_effective_start_date":"2013-12-26","settlement_effective_end_date":null,"fixed_fee":null,"percentage_fee":null,"minimum_bill_amount":"0.01","maximum_bill_amount":"20000","bill_check_type":"STATIC","accepted_schemes":[],"accepted_payment_modes":[],"category_code":"GENERAL","metadata":{"display_name":"DHL Singapore","ereceipt_name":"DHL Express","category_chart":{"name":"General","colour":"#AF1B45"}},"feature_map":{"reminder_type":"AUTO_AFTER_3MONTHS","favourites_enabled":"Y","recurring_enabled":"Y","allow_bill_overpay":"N","allow_bill_stacking":"Y"},"supported_channels":["AXS_APP","AXS_WEB","INTERNATIONAL_CONNEX","PARTNER_WEBVIEW_BOC","PARTNER_WEBVIEW_DBS_PAYLAH","PARTNER_WEBVIEW_HUAWEI_PETAL","PARTNER_WEBVIEW_MAYBANK","PARTNER_WEBVIEW_OCBC","PARTNER_WEBVIEW_SGEBIZ","PARTNER_WEBVIEW_UNIONPAY_YUN_SHAN_FU"]}]}],"has_next":false,"page_number":0,"page_size":50},"result":{"status":"S","code":"BGP200","message":"Request processed successfully.","trace_id":"6a3ff7d00b4fcc37bd84a3d40bd436bb"}}
+
+
+#3 - BFF to call BO service to get BO categories list
+
+curl -X GET 'https://bo-service-api.sit.pay.axs.com.sg/v1/internal/categories' \
+     -H "Authorization: Bearer <TOKEN>" \
+     -H "Accept: application/json"
+
+
+Result:
+{"data":{"content":[{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d501","name":"General","category_code":"GENERAL","parent_id":null,"parent_name":null,"display_order":1,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"8d55e4f7-9f71-4db3-a8b6-1bf170f8e601","name":"Community","category_code":"COMMUNITY","parent_id":"6b34c2d5-7d5f-4b91-86f4-f9df5ed6c404","parent_name":"eServices","display_order":1,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d502","name":"Credit Cards","category_code":"CREDIT_CARDS","parent_id":null,"parent_name":null,"display_order":2,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"6b34c2d5-7d5f-4b91-86f4-f9df5ed6c402","name":"Top Up","category_code":"TOP_UP","parent_id":null,"parent_name":null,"display_order":2,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"8d55e4f7-9f71-4db3-a8b6-1bf170f8e602","name":"Education","category_code":"EDUCATION","parent_id":"6b34c2d5-7d5f-4b91-86f4-f9df5ed6c404","parent_name":"eServices","display_order":2,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d503","name":"Loans","category_code":"LOANS","parent_id":null,"parent_name":null,"display_order":3,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"6b34c2d5-7d5f-4b91-86f4-f9df5ed6c403","name":"Fines","category_code":"FINES","parent_id":null,"parent_name":null,"display_order":3,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"8d55e4f7-9f71-4db3-a8b6-1bf170f8e603","name":"Government","category_code":"GOVERNMENT","parent_id":"6b34c2d5-7d5f-4b91-86f4-f9df5ed6c404","parent_name":"eServices","display_order":3,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"8d55e4f7-9f71-4db3-a8b6-1bf170f8e604","name":"Services","category_code":"SERVICES","parent_id":"6b34c2d5-7d5f-4b91-86f4-f9df5ed6c404","parent_name":"eServices","display_order":4,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"6b34c2d5-7d5f-4b91-86f4-f9df5ed6c404","name":"eServices","category_code":"ESERVICES","parent_id":null,"parent_name":null,"display_order":4,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d504","name":"Insurance","category_code":"INSURANCE","parent_id":null,"parent_name":null,"display_order":4,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d505","name":"Season Parking","category_code":"SEASON_PARKING","parent_id":null,"parent_name":null,"display_order":5,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d506","name":"Town Councils","category_code":"TOWN_COUNCILS","parent_id":null,"parent_name":null,"display_order":6,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d507","name":"Healthcare","category_code":"HEALTHCARE","parent_id":null,"parent_name":null,"display_order":7,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d508","name":"Storage","category_code":"STORAGE","parent_id":null,"parent_name":null,"display_order":8,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d509","name":"Memberships","category_code":"MEMBERSHIPS","parent_id":null,"parent_name":null,"display_order":9,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d510","name":"Electricity","category_code":"ELECTRICITY","parent_id":null,"parent_name":null,"display_order":10,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d511","name":"Condo/Bldg(MCST)","category_code":"CONDO_BLDG_MCST","parent_id":null,"parent_name":null,"display_order":11,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d512","name":"Home Services","category_code":"HOME_SERVICES","parent_id":null,"parent_name":null,"display_order":12,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d513","name":"Student Services","category_code":"STUDENT_SERVICES","parent_id":null,"parent_name":null,"display_order":13,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"},{"id":"7c44d3e6-8e60-4ca2-97a5-0ae06fe7d514","name":"Automotive Services","category_code":"AUTOMOTIVE_SERVICES","parent_id":null,"parent_name":null,"display_order":14,"images":[],"notes":null,"tags":{},"created_at":"2026-06-02T10:18:39.65271+08:00","updated_at":"2026-06-02T10:18:39.65271+08:00"}]},"result":{"status":"S","code":"BGP200","message":"Request processed successfully.","trace_id":"ecf7796f6452e3d6029e5bb31d6ee1af"}}
+
+--> After online parse the data
+{
+  "data": {
+    "content": [
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d501",
+        "name": "General",
+        "category_code": "GENERAL",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 1,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "8d55e4f7-9f71-4db3-a8b6-1bf170f8e601",
+        "name": "Community",
+        "category_code": "COMMUNITY",
+        "parent_id": "6b34c2d5-7d5f-4b91-86f4-f9df5ed6c404",
+        "parent_name": "eServices",
+        "display_order": 1,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d502",
+        "name": "Credit Cards",
+        "category_code": "CREDIT_CARDS",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 2,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "6b34c2d5-7d5f-4b91-86f4-f9df5ed6c402",
+        "name": "Top Up",
+        "category_code": "TOP_UP",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 2,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "8d55e4f7-9f71-4db3-a8b6-1bf170f8e602",
+        "name": "Education",
+        "category_code": "EDUCATION",
+        "parent_id": "6b34c2d5-7d5f-4b91-86f4-f9df5ed6c404",
+        "parent_name": "eServices",
+        "display_order": 2,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d503",
+        "name": "Loans",
+        "category_code": "LOANS",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 3,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "6b34c2d5-7d5f-4b91-86f4-f9df5ed6c403",
+        "name": "Fines",
+        "category_code": "FINES",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 3,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "8d55e4f7-9f71-4db3-a8b6-1bf170f8e603",
+        "name": "Government",
+        "category_code": "GOVERNMENT",
+        "parent_id": "6b34c2d5-7d5f-4b91-86f4-f9df5ed6c404",
+        "parent_name": "eServices",
+        "display_order": 3,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "8d55e4f7-9f71-4db3-a8b6-1bf170f8e604",
+        "name": "Services",
+        "category_code": "SERVICES",
+        "parent_id": "6b34c2d5-7d5f-4b91-86f4-f9df5ed6c404",
+        "parent_name": "eServices",
+        "display_order": 4,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "6b34c2d5-7d5f-4b91-86f4-f9df5ed6c404",
+        "name": "eServices",
+        "category_code": "ESERVICES",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 4,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d504",
+        "name": "Insurance",
+        "category_code": "INSURANCE",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 4,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d505",
+        "name": "Season Parking",
+        "category_code": "SEASON_PARKING",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 5,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d506",
+        "name": "Town Councils",
+        "category_code": "TOWN_COUNCILS",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 6,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d507",
+        "name": "Healthcare",
+        "category_code": "HEALTHCARE",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 7,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d508",
+        "name": "Storage",
+        "category_code": "STORAGE",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 8,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d509",
+        "name": "Memberships",
+        "category_code": "MEMBERSHIPS",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 9,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d510",
+        "name": "Electricity",
+        "category_code": "ELECTRICITY",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 10,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d511",
+        "name": "Condo/Bldg(MCST)",
+        "category_code": "CONDO_BLDG_MCST",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 11,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d512",
+        "name": "Home Services",
+        "category_code": "HOME_SERVICES",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 12,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d513",
+        "name": "Student Services",
+        "category_code": "STUDENT_SERVICES",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 13,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      },
+      {
+        "id": "7c44d3e6-8e60-4ca2-97a5-0ae06fe7d514",
+        "name": "Automotive Services",
+        "category_code": "AUTOMOTIVE_SERVICES",
+        "parent_id": null,
+        "parent_name": null,
+        "display_order": 14,
+        "images": [],
+        "notes": null,
+        "tags": {},
+        "created_at": "2026-06-02T10:18:39.65271+08:00",
+        "updated_at": "2026-06-02T10:18:39.65271+08:00"
+      }
+    ]
+  },
+  "result": {
+    "status": "S",
+    "code": "BGP200",
+    "message": "Request processed successfully.",
+    "trace_id": "ecf7796f6452e3d6029e5bb31d6ee1af"
+  }
+}
+
+
+#4 - BFF to call member "PUT /v1/member/favourite" to update Favorites BO nickname
+
+curl -k --location 'https://172.16.177.10/wSDK/v2/api/members_curling_endpoint.php' \
+--header 'method: PUT' \
+--header 'url: https://mstation-mem-svc.sit.pay.axs.com.sg:8443/v1/member/favourite' \
+--header 'axs-service-account-uid: a75dcd4b-6de2-41f9-907e-150aea862431' \
+--header 'Content-Type: application/json' \
+--data '{
+  "description": "xx test 20002001",
+  "biller_id": "20002001",
+  "masked_type": "account_identification",
+  "account_number": "100369426",
+}'
+
+
+
+#5 - BFF to call member "DELETE v2/member/favorites" to delete Favorites BO
+curl -k --location 'https://172.16.177.10/wSDK/v2/api/members_curling_endpoint.php' \
+--header 'method: DELETE' \
+--header 'url: https://mstation-mem-svc.sit.pay.axs.com.sg:8443/v2/member/favorites' \
+--header 'axs-service-account-uid: a75dcd4b-6de2-41f9-907e-150aea862431' \
+--header 'Content-Type: application/json' \
+--data '{
+  "biller_id": "20008001",
+  "masked_type": "account_identification",
+  "account_number": "88888888"
+}'
+
+
+Note:
+When call member fav API, GET & DELETE is call V2 API; but PUT(for update) still call V1 API.
+
+
+
+
+

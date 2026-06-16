@@ -1,0 +1,1021 @@
+{
+    "openapi": "3.0.2",
+    "info": {
+        "title": "Favorite Optimisation APIs",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/wSDK/api_gateway/v1/favorites/favorites-enriched.php": {
+            "summary": "Validate and enrich favorite bills with additional data for BFF",
+            "post": {
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/EncryptedFavoriteDetailsEnrichedRequest"
+                                }
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "parameters": [
+                    {
+                        "name": "X-Session-ID",
+                        "description": "User's current session ID",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "in": "header",
+                        "required": false
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EncryptedFavoriteDetailsEnrichedResponse"
+                                    }
+                                },
+                                "examples": {
+                                    "success": {
+                                        "summary": "WE000 — All billers valid and enriched",
+                                        "value": [
+                                            {
+                                                "status": "success",
+                                                "code": "WE000",
+                                                "data": {
+                                                    "billerId": "BG0026",
+                                                    "billerName": "Sample Biller",
+                                                    "maskedAccountNo": "****1234",
+                                                    "encryptedAccountNo": "encrypted_value",
+                                                    "amount": "100.00",
+                                                    "encryptedTxnDetails": "encrypted_details",
+                                                    "description": "Monthly bill",
+                                                    "timestamp": "2026-05-05T10:30:00Z",
+                                                    "txnDetailsKeyTag": "<>BG0026<>100",
+                                                    "encryptedTxnDetailsKey": "encrypted_key_value",
+                                                    "billCheckEndpoint": "http://dev1.axs.com.sg/wSDK/v2/api/favorites/bill-precheck.php"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "mixedResults": {
+                                        "summary": "Mixed — One valid, one terminated",
+                                        "value": [
+                                            {
+                                                "status": "success",
+                                                "code": "WE000",
+                                                "data": {
+                                                    "billerId": "BG0026",
+                                                    "billerName": "Active Biller",
+                                                    "txnDetailsKeyTag": "<>BG0026<>100",
+                                                    "billCheckEndpoint": "http://dev1.axs.com.sg/wSDK/v2/api/favorites/bill-precheck.php"
+                                                }
+                                            },
+                                            {
+                                                "status": "fail",
+                                                "code": "WE011",
+                                                "data": {
+                                                    "billerId": "BG0027",
+                                                    "billerName": "Terminated Biller",
+                                                    "message": "This biller has been terminated and is no longer available."
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Caller to use the full set of data returned from API"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WE100",
+                                    "data": {
+                                        "message": "Request validation failed.",
+                                        "details": [
+                                            {
+                                                "field": "billerId",
+                                                "issue": "Field is required and must not be empty."
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Malformed or invalid request body."
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WE101",
+                                    "data": {
+                                        "message": "Authentication required."
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Missing or invalid JWT Bearer token."
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WE500",
+                                    "data": {
+                                        "message": "An unexpected error occurred."
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Unexpected server error."
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": [
+                        ]
+                    }
+                ],
+                "summary": "[Deprecated] Validate and enrich favorite bills",
+                "description": "Validates each favorite bill and enriches with additional data (transaction keys, endpoints, etc.).\n\n### Response Format\n\nReturns an array of standard envelopes, one per input bill:\n```json\n[\n  {\n    \"status\": \"success\" | \"fail\",\n    \"code\": \"WE000\" | \"WE0xx\" | \"WE1xx\",\n    \"data\": { ... } | null\n  }\n]\n```\n\n### Response Codes\n\n**Success (status=success)**\n- `WE000` — Biller validated and enriched successfully\n\n**Business Failures (status=fail)**\n- `WE010` — Biller invalid or not found\n- `WE011` — Biller terminated\n\n**System Failures (status=fail)**\n- `WE100` — Request validation failed\n- `WE101` — Authentication required\n- `WE500` — Unexpected server error\n\n### Notes\n\n- Each item in the request array gets a corresponding response in the same order\n- Individual items can succeed or fail independently\n- Always check each response's `status` and `code` to determine outcome"
+            }
+        },
+        "/wSDK/api_gateway/public/fav-bill-check.php": {
+            "summary": "Precheck a saved favourite bill before the user enters an amount",
+            "description": "Performs BO and bill data validation before initiating a payment flow.\n\n### Response Format\n\nFollows the standard API envelope:\n```json\n{\n  \"status\": \"success\" | \"fail\",\n  \"code\": \"WF000\" | \"WF0xx\" | \"WF1xx\" | \"WF5xx\",\n  \"data\": { ... } | null\n}\n```\n\n### BO Amount Types\n\nEach BO falls into three amount models:\n\n- **Static amount** — User enters amount manually. `data.amount` is `null`.\n- **Dynamic amount** — API retrieves amount. `data.amount` is populated on success, or `null` with `data.message` on retrieval failure.\n- **Interactive amount** — Requires redirect to BO flow. `data.redirect.landingCode` is provided.\n\n### Response Codes\n\n**Success (status=success)**\n- `WF000` — Precheck passed, bill ready (static or dynamic amount)\n- `WF020` — Interactive BO, redirect required\n\n**Business Failures (status=fail)**\n- `WF010` — Biller ID invalid or not found\n- `WF011` — Biller terminated\n- `WF021` — Data version outdated, re-entry required\n- `BO0022` — Missing required fields or data corrupted, re-entry required\n\n**System Failures (status=fail)**\n- `WF100` — Request validation failed\n- `WF101` — Authentication required\n- `WF102` — Session-JWT mismatch\n- `WF500` — Unexpected server error\n\n### Data Fields\n\n- `amount` — Present when dynamic amount retrieval succeeds\n- `redirect` — Present when redirect to BO flow is needed\n- `message` — Optional user-facing message (amount retrieval failure, validation issues, etc.)",
+            "post": {
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FavoriteBillPrecheckRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "parameters": [
+                    {
+                        "name": "X-Session-ID",
+                        "description": "User's current session ID. Optional - if provided, enables cart state checking (alreadyInCart, cartCompatible). If omitted, cart checks are skipped.",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "in": "header",
+                        "required": false
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FavoriteBillPrecheckResponse"
+                                },
+                                "examples": {
+                                    "successStaticAmount": {
+                                        "summary": "WF000 — Static amount BO, data valid, ready to add to cart",
+                                        "value": {
+                                            "status": "success",
+                                            "code": "WF000",
+                                            "data": [
+                                            ]
+                                        }
+                                    },
+                                    "successDynamicAmount": {
+                                        "summary": "WF000 — Dynamic amount BO, amount successfully retrieved",
+                                        "value": {
+                                            "status": "success",
+                                            "code": "WF000",
+                                            "data": {
+                                                "amount": {
+                                                    "value": "120.50",
+                                                    "currency": "SGD"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "successAmountUnavailable": {
+                                        "summary": "WF000 — Dynamic amount retrieval failed, user enters manually",
+                                        "value": {
+                                            "status": "success",
+                                            "code": "WF000",
+                                            "data": {
+                                                "message": "We could not retrieve your bill amount. Please enter it manually."
+                                            }
+                                        }
+                                    },
+                                    "successInteractiveBO": {
+                                        "summary": "WF020 — Interactive BO, redirect required (form POST to BO page)",
+                                        "value": {
+                                            "status": "success",
+                                            "code": "WF020",
+                                            "data": {
+                                                "redirect": {
+                                                    "url": "https://local-dev.axs.com.sg/wSDK/bo_topups/singtel/more_plans/fav_click_amount_check.php",
+                                                    "method": "POST",
+                                                    "formData": {
+                                                        "encData": "53616c7465645f5f...",
+                                                        "encKey": "7a8b9c0d1e2f...",
+                                                        "shaData": "e3b0c44298fc1c14..."
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "failBillerInvalid": {
+                                        "summary": "WF010 — Biller ID invalid or not found",
+                                        "value": {
+                                            "status": "fail",
+                                            "code": "WF010",
+                                            "data": {
+                                                "message": "The selected biller could not be found."
+                                            }
+                                        }
+                                    },
+                                    "failBillerTerminated": {
+                                        "summary": "WF011 — Biller has been terminated",
+                                        "value": {
+                                            "status": "fail",
+                                            "code": "WF011"
+                                        }
+                                    },
+                                    "failDataVersionOutdated": {
+                                        "summary": "WF021 — Data version outdated, re-entry required",
+                                        "value": {
+                                            "status": "success",
+                                            "code": "WF020",
+                                            "data": {
+                                                "redirect": {
+                                                    "url": "https://dev1.axs.com.sg/wSDK/bo_bills/insurance_axa/life/fav_controller.php",
+                                                    "method": "POST",
+                                                    "reason": "particulars_update",
+                                                    "formData": {
+                                                        "encData": "53616c7465645f5f990518fe5126cfa0c689cd70375c674188cc47b15c0412a26b56bb58686fb57f2b6ccd93cd47b8798a4d28a36d0102c1dacf3e4a01457184a8305a623d36219034f92d09d06a6da6aaa7368b66fba6d28931864362a21f65f8f4cc8d3d9477d55328aa143468df15810d148e16e41d0c490cf03eef360b8ea80f223581065ac6d5216c34f4bbaff6f29f7fb3e7d30459cd4be4e59da3c9f2ea000a816de91e86df1e53ba613d2cb72db23f6a263e6d2126775567e189af152159f78bbe312bcf773579c5b9d6e395f8ee2615e289335f3bfe4c9f43dc384ef6d1935e69c11735011e49d172af09f1ab22bb9e1f604f3de14e50b97bfa711e1c581485d8e68688a72642951f80fa9291c9b9bce76ea9b5c1255e7b9edb960f869d44be44bfda32621ce015aa21e5e89bf4560798517b499e915512e30f5d95df5fd886d36de6bce024052874b64f58eaad3106dcc865b2ed95b665c697c57f4cdb57d22dfc3afbcd2af05d902b344e8a8e8ea4e8a77307a28495e9c8bc61fbb4e696e0869b97ad65f754d525d224b9faed9dc0c92ca9b5a3cf963c54448048566540a7784eaf7cc29be49e6635afa9a2dd0378c679110be03f79f998f5e67dc91b11374390af098f14aefa721e44cb8194314e159dc505690f87ba54a4ed0739cae6d0242bbc317695eaa85c6a9452985739b10c09c30a8d39d0b1cc046470202e74c480fa0362e97eca939f95a687f20c9c4f92b3b934f8d883eff89fd73b900034e744bd21c8bf5e23a66e5a5002eb4d0ea28d2c381e99727f166abb5150de64ba68cabd0cc653810c60b7a2aa3e7d3229bc3879dfbea5c1cbd6b17c6b7bdfe40b993701239091ef5fd626486713ac5896772d608e1ee97b57b3f3f86cdafa87452a28306c3414e05687527ee36b7587de65b1adaeddb1114361e75a3ee58c00ecfe3387843a7981060bea7186bfa0db789ac2b227cf2f5a3cd19ba29a3756a7087249a53da882a6b2429fc5bce0fd13d3ca4a981763d2a7124bcb8c89c10fff366e463d796f7d2094f09717996ea1645d1006149a4fc46aa5a6c9dd61ac4b6bcad0dc942df674ad9090e53c6f80e25c22426dfb7f46270708647f570a042d8d75edc038bcbfa872c83b811e0e3aeee442420f395108fe4fc3dbd885e5c2151a75a891e45335abe4decb86ca9a6c83976b0e256e81dd58fb48cdd3e075c6f6f031f568ceacd25c71f5738a64c31eaab6486a98c66b45627d18992413afd1ad3ec279e8557d37c0c5a2adcefd6468308f39d09d4173653652bfd6c06c64e09328e1a12ea63d7333e6558066804ca6b6a61fb6fc54c02e41022b7ddb7d7eded2e8bd607a8ed0ecba5f814b2c2b8cc03eefe3e998977bd79c2f5d101f33397aaf1939f00ef88b66c85b74552931e477714984f4363aa1132ffd98b3979bd003c7e4e682b4c76fc4ba75b1b4e56b7a9b711dc1768bd41255652e939d177c53dfe1b5c396fa48550800f3cde56040051beba1eadbfe423958ae0b3bfbcc52445e79e3a55a9d568063847a210bd23fb2893b6b4d1366e4f8af63f3c804780aa2d8e5c471c0861fd8936573867191769315e29c4b31089a14f50a9aa71469e6a97bff370ed8b45f175ff31b4764b475e76a164da18634d2643f4d437ef512ea8148b655c5b149251c04905e8f621df0e1451d5dd113cbcc7d849a763e5bf2969a65fbc03f472623efb539720d85fb7d0f95e13470a28c1733ed81f6996ed59f5851545e483b6aacf7e628afadd90f2efe9e439a4f7ce7b334574e28abe67bd2a814a38051b2c46898142da0663f3f0b5d9df39587da8926f5c2ed63d8f1996741fd257873e5e147a13092a29891f53cba5daad489e1050633f619e1c792dde21b4e550577565c9e507e4a8f2a74e1ba12be",
+                                                        "encKey": "55103d2305b3672c82da5d8c3c503cc77e3d044cf91e6b05ceb2dad052054e12ae13c62b79f3daebaac2e73dcc36db9f4d7f13aba1c661b84397c5414f5380140f8a537a886f4b2589f385116200385bba8f6471d7df8f20e04e553006ee5b67a29bab00ae89e6efe75d9f0463d557312ead0da66a08e0d376108a6dfb3b1af4961c1d78a60c05572b1137f9d9d25124926cf7d001070a6c012f0e52d7f65786bf16ddb8051e49ee5c34e91775326969eb5ffa5fed70151005ea250213f01340b1e03a8a0939bd13827c94b6db2e7dd11b975ec5aedccb0330cbd25ac07238135186ca5b964f74a7abd9908dd7a088dba07709d0be99fe676288b0998b09b8f1",
+                                                        "shaData": "668f994b68681109ac1349106035ad83b6ca7821eefe8c42ec26c70cc5c431e5"
+                                                    }
+                                                },
+                                                "message": "This bill requires updated information. Please re-enter your bill details."
+                                            }
+                                        }
+                                    },
+                                    "failDataIncomplete": {
+                                        "summary": "BO0022 — Missing required fields, re-entry required",
+                                        "value": {
+                                            "status": "fail",
+                                            "code": "BO0022",
+                                            "data": {
+                                                "message": "We regret to inform you that the data for this payment record in My Favorites is corrupted. Please make payment to this billing organization from Main Menu."
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Precheck completed. Check `status` and `code` to determine outcome."
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WF100",
+                                    "data": {
+                                        "message": "Request validation failed.",
+                                        "details": [
+                                            {
+                                                "field": "billerId",
+                                                "issue": "Field is required and must not be empty."
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Malformed or invalid request body."
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WF101",
+                                    "data": {
+                                        "message": "Authentication required."
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Missing or invalid JWT Bearer token."
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WF102",
+                                    "data": {
+                                        "message": "Access to the referenced session is not permitted."
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Session-JWT binding mismatch."
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WF500",
+                                    "data": {
+                                        "message": "An unexpected error occurred."
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Unexpected server error."
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": [
+                        ]
+                    }
+                ]
+            }
+        },
+        "/wSDK/api_gateway/public/fav-add-cart.php": {
+            "summary": "Add bills to payment cart",
+            "description": "Adds bill(s) to the user's payment cart with validation.\n\n### Response Format\n\nFollows the standard API envelope:\n```json\n{\n  \"status\": \"success\" | \"fail\",\n  \"code\": \"WC000\" | \"WC0xx\" | \"WC1xx\" | \"WC5xx\",\n  \"data\": { ... } | null\n}\n```\n\n### Business Rules\n\n- Maximum 8 bills per cart\n- Total amount cannot exceed $200,000 (configurable)\n- Cannot mix incompatible payment types\n- Account number must be unique in cart\n\n### Response Codes\n\n**Success (status=success)**\n- `WC000` — Bill(s) added to cart successfully\n\n**Business Failures (status=fail)**\n- `WC010` — Cart limit reached (max 8 items)\n- `WC011` — Total amount exceeds maximum limit\n- `WC012` — Bill already exists in cart\n- `WC013` — Cannot mix payment types\n\n**System Failures (status=fail)**\n- `WC100` — Request validation failed\n- `WC101` — Authentication required\n- `WC102` — Session access denied\n- `WC500` — Unexpected server error",
+            "post": {
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/AddToPaymentSummaryRequest"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "X-Session-ID",
+                        "description": "User's current session ID (required for cart operations)",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AddToPaymentSummaryResponse"
+                                },
+                                "examples": {
+                                    "successAdded": {
+                                        "summary": "WC000 — Successfully added to cart",
+                                        "value": {
+                                            "status": "success",
+                                            "code": "WC000",
+                                            "data": {
+                                                "message": "Added to payment summary.",
+                                                "itemsInCart": 3,
+                                                "totalAmount": {
+                                                    "value": "350.00",
+                                                    "currency": "SGD"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "failCartFull": {
+                                        "summary": "WC010 — Cart limit reached (max 8 items)",
+                                        "value": {
+                                            "status": "fail",
+                                            "code": "WC010",
+                                            "data": {
+                                                "message": "Cannot add more items. Maximum 8 bills allowed in cart.",
+                                                "itemsInCart": 8
+                                            }
+                                        }
+                                    },
+                                    "failMaxAmount": {
+                                        "summary": "WC011 — Total amount exceeds limit",
+                                        "value": {
+                                            "status": "fail",
+                                            "code": "WC011",
+                                            "data": {
+                                                "message": "Total amount exceeds maximum limit of $200,000.",
+                                                "totalAmount": {
+                                                    "value": "200000.00",
+                                                    "currency": "SGD"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "failAlreadyInCart": {
+                                        "summary": "WC012 — Bill already in cart",
+                                        "value": {
+                                            "status": "fail",
+                                            "code": "WC012",
+                                            "data": {
+                                                "message": "This bill is already in your payment cart."
+                                            }
+                                        }
+                                    },
+                                    "failIncompatible": {
+                                        "summary": "WC013 — Cannot mix payment types",
+                                        "value": {
+                                            "status": "fail",
+                                            "code": "WC013",
+                                            "data": {
+                                                "message": "Cannot mix different payment types in the same cart."
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Cart operation completed. Check status and code for outcome."
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WC100",
+                                    "data": {
+                                        "message": "Request validation failed.",
+                                        "details": [
+                                            {
+                                                "field": "encryptedAccountNo",
+                                                "issue": "Field is required and must not be empty."
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Malformed or invalid request body."
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WC101",
+                                    "data": {
+                                        "message": "Authentication required."
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Missing or invalid JWT Bearer token."
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WC102",
+                                    "data": {
+                                        "message": "Access to the referenced session is not permitted."
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Session-JWT binding mismatch or session not found."
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "status": "fail",
+                                    "code": "WC500",
+                                    "data": {
+                                        "message": "An unexpected error occurred."
+                                    }
+                                }
+                            }
+                        },
+                        "description": "Unexpected server error."
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": [
+                        ]
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "EncryptedFavoriteDetailsEnrichedRequest": {
+                "description": "",
+                "required": [
+                    "billerId",
+                    "encryptedAccountNo",
+                    "maskedAccountNo",
+                    "amount",
+                    "encryptedTxnDetails",
+                    "description",
+                    "txnDetailsKeyTag"
+                ],
+                "type": "object",
+                "properties": {
+                    "billerId": {
+                        "description": "BO ID ",
+                        "type": "string"
+                    },
+                    "billerName": {
+                        "description": "BO name"
+                    },
+                    "maskedAccountNo": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "encryptedAccountNo": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "amount": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "encryptedTxnDetails": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "description": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "timestamp": {
+                        "format": "date-time",
+                        "description": "",
+                        "type": "string"
+                    },
+                    "txnDetailsKeyTag": {
+                        "description": "",
+                        "example": "<>BG0026<>100"
+                    }
+                }
+            },
+            "EncryptedFavoriteDetailsEnrichedResponse": {
+                "description": "Standard response envelope for favorites enriched API.",
+                "required": [
+                    "status",
+                    "code",
+                    "data"
+                ],
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "description": "Business-level outcome of the enrichment operation.",
+                        "enum": [
+                            "success",
+                            "fail"
+                        ],
+                        "type": "string"
+                    },
+                    "code": {
+                        "description": "Service-scoped result code following pattern WF[3-digit].",
+                        "type": "string",
+                        "example": "WF000"
+                    },
+                    "data": {
+                        "nullable": true,
+                        "description": "Enriched favorite details.",
+                        "type": "object",
+                        "properties": {
+                            "billerId": {
+                                "description": "BO ID",
+                                "type": "string"
+                            },
+                            "billerName": {
+                                "description": "BO name",
+                                "type": "string"
+                            },
+                            "maskedAccountNo": {
+                                "description": "Masked account number",
+                                "type": "string"
+                            },
+                            "encryptedAccountNo": {
+                                "description": "Encrypted account number",
+                                "type": "string"
+                            },
+                            "amount": {
+                                "description": "Amount",
+                                "type": "string"
+                            },
+                            "encryptedTxnDetails": {
+                                "description": "Encrypted transaction details",
+                                "type": "string"
+                            },
+                            "description": {
+                                "description": "Bill description",
+                                "type": "string"
+                            },
+                            "timestamp": {
+                                "format": "date-time",
+                                "description": "Timestamp",
+                                "type": "string"
+                            },
+                            "txnDetailsKeyTag": {
+                                "description": "This value may be changed by wSDK",
+                                "type": "string",
+                                "example": "<>BG0026<>100"
+                            },
+                            "encryptedTxnDetailsKey": {
+                                "$ref": "#/components/schemas/Data-encryptedTxnDetailsKey",
+                                "description": "Encrypted transaction details key"
+                            },
+                            "billCheckEndpoint": {
+                                "description": "Bill precheck endpoint URL",
+                                "type": "string",
+                                "example": "http://dev1.axs.com.sg/wSDK/v2/api/favorites/bill-precheck.php"
+                            }
+                        }
+                    }
+                }
+            },
+            "AddToPaymentSummaryResponse": {
+                "description": "Standard response envelope for add to payment cart operation.",
+                "required": [
+                    "status",
+                    "code",
+                    "data"
+                ],
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "description": "Business-level outcome of the add to cart operation.",
+                        "enum": [
+                            "success",
+                            "fail"
+                        ],
+                        "type": "string"
+                    },
+                    "code": {
+                        "description": "Service-scoped result code following pattern WC[3-digit] (Web Cart).",
+                        "type": "string",
+                        "example": "WC000"
+                    },
+                    "data": {
+                        "nullable": true,
+                        "description": "Response data for cart operation.",
+                        "type": "object",
+                        "properties": {
+                            "message": {
+                                "description": "Human-readable message for the user.",
+                                "type": "string"
+                            },
+                            "itemsInCart": {
+                                "description": "Total number of items currently in cart after operation.",
+                                "type": "integer"
+                            },
+                            "totalAmount": {
+                                "nullable": true,
+                                "$ref": "#/components/schemas/Amount",
+                                "description": "Total cart amount after adding the item(s)."
+                            }
+                        }
+                    }
+                }
+            },
+            "FavoriteBillPrecheckRequest": {
+                "description": "",
+                "required": [
+                    "boCode",
+                    "billData",
+                    "billerId",
+                    "description",
+                    "encryptedAccountNo",
+                    "encryptedTxnDetails",
+                    "maskedAccountNo",
+                    "txnDetailsKeyTag"
+                ],
+                "type": "object",
+                "properties": {
+                    "billerId": {
+                        "description": "BO ID ",
+                        "type": "string"
+                    },
+                    "billerName": {
+                        "description": "BO name"
+                    },
+                    "maskedAccountNo": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "encryptedAccountNo": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "amount": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "encryptedTxnDetails": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "description": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "timestamp": {
+                        "format": "date-time",
+                        "description": "",
+                        "type": "string"
+                    },
+                    "txnDetailsKeyTag": {
+                        "description": "",
+                        "example": "<>BG0026<>100"
+                    },
+                    "encryptedTxnDetailsKey": {
+                        "description": "",
+                        "type": "string",
+                        "example": "46d2c30bd984bd22ba7323d22a764892c2d8b1a4a70c21b49fd17b52d2a15e68b058c26165a3aadf9f95cefc941861f6807bcb7480215f594ede1d2dd47015f652309fcf348a6ba338e5da79a77d329e00a286cfff35c76a1a4cb5110ee5d09910796bcc97a79ead7dbcf0f86232fe57d2e9bcacdd4433a850500861494510e2c5c3d37d5a01257b23b821f01c76ef96bf30b1097e041fbe08af4d5cb6ddca2e9107608d127a74599e7b18b335f73db92ad55dde48b4d0a4666828d0d86d0b82403dd52db618fe783ac0fa83b7c0dfcd10608997956ee60e08261844eb75e5ed576cce8483c8f35ef2c8d41359acb5442fa04fffad794e75078c1b15fd24e1eb"
+                    }
+                }
+            },
+            "AddToPaymentSummaryRequest": {
+                "description": "",
+                "required": [
+                    "encryptedTxnDetails",
+                    "encryptedTxnDetailsKey",
+                    "amount",
+                    "encryptedAccountNo",
+                    "txnDetailsKeyTag"
+                ],
+                "type": "object",
+                "properties": {
+                    "encryptedTxnDetails": {
+                        "description": "",
+                        "type": "string"
+                    },
+                    "txnDetailsKeyTag": {
+                        "description": "",
+                        "example": "<>BG0026<>100"
+                    },
+                    "encryptedTxnDetailsKey": {
+                        "$ref": "#/components/schemas/Data-encryptedTxnDetailsKey",
+                        "description": ""
+                    },
+                    "encryptedAccountNo": {
+                        "description": ""
+                    },
+                    "amount": {
+                        "description": ""
+                    }
+                }
+            },
+            "Data-encryptedTxnDetailsKey": {
+                "description": "",
+                "type": "object",
+                "example": "46d2c30bd984bd22ba7323d22a764892c2d8b1a4a70c21b49fd17b52d2a15e68b058c26165a3aadf9f95cefc941861f6807bcb7480215f594ede1d2dd47015f652309fcf348a6ba338e5da79a77d329e00a286cfff35c76a1a4cb5110ee5d09910796bcc97a79ead7dbcf0f86232fe57d2e9bcacdd4433a850500861494510e2c5c3d37d5a01257b23b821f01c76ef96bf30b1097e041fbe08af4d5cb6ddca2e9107608d127a74599e7b18b335f73db92ad55dde48b4d0a4666828d0d86d0b82403dd52db618fe783ac0fa83b7c0dfcd10608997956ee60e08261844eb75e5ed576cce8483c8f35ef2c8d41359acb5442fa04fffad794e75078c1b15fd24e1eb"
+            },
+            "FavoriteBillPrecheckResponse": {
+                "description": "Standard response envelope following API design standard.",
+                "required": [
+                    "status",
+                    "code",
+                    "data"
+                ],
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "description": "Business-level outcome of the precheck operation.",
+                        "enum": [
+                            "success",
+                            "fail"
+                        ],
+                        "type": "string"
+                    },
+                    "code": {
+                        "description": "Service-scoped result code following pattern WF[3-digit]. See code registry for details.",
+                        "type": "string",
+                        "example": "WF000"
+                    },
+                    "data": {
+                        "nullable": true,
+                        "description": "Payload containing bill precheck details. Null on certain failure scenarios.",
+                        "type": "object",
+                        "properties": {
+                            "amount": {
+                                "nullable": true,
+                                "$ref": "#/components/schemas/Amount",
+                                "description": "Real-time retrieved amount. Only present when BO performs dynamic amount retrieval and succeeds."
+                            },
+                            "redirect": {
+                                "nullable": true,
+                                "$ref": "#/components/schemas/RedirectInfo",
+                                "description": "Redirect details. Present when user needs to be redirected to BO entry flow."
+                            },
+                            "message": {
+                                "nullable": true,
+                                "description": "Optional human-readable message for the frontend to display to the user.",
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "Amount": {
+                "description": "A monetary amount with currency.",
+                "required": [
+                    "value",
+                    "currency"
+                ],
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "description": "The amount value.",
+                        "type": "string",
+                        "example": 120.5
+                    },
+                    "currency": {
+                        "description": "ISO 4217 currency code.",
+                        "type": "string",
+                        "example": "SGD"
+                    }
+                }
+            },
+            "ErrorResponse": {
+                "description": "Standard error envelope for HTTP 400, 401, 403, 405, and 500 responses.",
+                "required": [
+                    "status",
+                    "code",
+                    "data"
+                ],
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "description": "Always fail for error responses.",
+                        "enum": [
+                            "fail"
+                        ],
+                        "type": "string"
+                    },
+                    "code": {
+                        "description": "Service-scoped error code (WF1xx for validation errors, WF5xx for server errors).",
+                        "type": "string",
+                        "example": "WF100"
+                    },
+                    "data": {
+                        "nullable": true,
+                        "description": "Error details payload.",
+                        "type": "object",
+                        "properties": {
+                            "message": {
+                                "description": "Human-readable error summary.",
+                                "type": "string"
+                            },
+                            "details": {
+                                "description": "Per-field validation errors. Only present for validation failures (400).",
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "ErrorDetail": {
+                "description": "A single field-level validation error.",
+                "required": [
+                    "field",
+                    "issue"
+                ],
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string",
+                        "example": "billerId"
+                    },
+                    "issue": {
+                        "type": "string",
+                        "example": "Field is required and must not be empty."
+                    }
+                }
+            },
+            "RedirectInfo": {
+                "description": "Information needed to redirect the user to a BO interactive page. Flutter opens a WebView and submits a form POST to the URL with the provided formData fields.",
+                "required": [
+                    "url",
+                    "method"
+                ],
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "description": "Full URL of the BO endpoint page that Flutter should navigate to via form POST.",
+                        "type": "string",
+                        "example": "https://local-dev.axs.com.sg/wSDK/bo_topups/singtel/more_plans/fav_click_amount_check.php"
+                    },
+                    "method": {
+                        "description": "HTTP method for the redirect. Always POST for interactive BOs.",
+                        "enum": [
+                            "POST"
+                        ],
+                        "type": "string",
+                        "example": "POST"
+                    },
+                    "formData": {
+                        "description": "Encrypted form fields to submit with the POST request. Flutter should construct an HTML form with these fields and submit it in a WebView.",
+                        "required": [
+                            "encData",
+                            "encKey",
+                            "shaData"
+                        ],
+                        "type": "object",
+                        "properties": {
+                            "encData": {
+                                "description": "Encrypted payload data (hex-encoded).",
+                                "type": "string"
+                            },
+                            "encKey": {
+                                "description": "Encrypted AES key (hex-encoded, RSA-encrypted).",
+                                "type": "string"
+                            },
+                            "shaData": {
+                                "description": "SHA-256 hash of the original payload for integrity verification.",
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "landingCode": {
+                        "description": "Legacy landing code (fallback when URL is not available).",
+                        "type": "string",
+                        "example": "LANDING_001"
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "BearerAuth": {
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+                "type": "http",
+                "description": "JWT Bearer token for authentication. Include the token in the Authorization header as: `Bearer <token>`"
+            }
+        }
+    }
+}

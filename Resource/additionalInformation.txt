@@ -1,0 +1,76 @@
+📌 Favorites Optimisation – TD Review (28 Apr 2026)
+Context
+
+We reviewed the technical design for Favorites Optimisation on mobile, with the goal of improving performance, resiliency, and user experience by reducing blocking online dependencies when loading the Favorites page.
+Key Objectives
+Show cached Favorites immediately
+Refresh data in the background
+Avoid Favorites page failing due to downstream dependency issues
+Key Discussion Points
+✅ Proposal to remove WSDK enrichment and recurring checks from the critical path
+Fetch only minimum data needed to display Favorites
+Perform validation / enrichment only when user taps a Favorite
+✅ WSDK remains required (encryption, legacy data handling) but not upfront for all Favorites
+✅ Recurring indicator should be optional
+If recurring lookup fails, Favorites still load (indicator hidden)
+✅ Prefer result codes + SPF (Success / Pending / Fail)
+Backend communicates state, frontend decides behaviour
+can keep actionHint
+✅ Design for degraded but functional experience during cloud ↔ on‑prem outages
+Caching & Versioning
+Tentative Favorites cache TTL: ~1 week (backend configurable)
+Support:
+Pull‑to‑refresh
+Auto refresh after payment
+Use last‑updated timestamp to return only changed Favorites
+Open Items / Next Steps
+Review exactly which enrichment fields are truly required for display
+Confirm feasibility of fully removing recurring lookup from critical path
+Align API specs on:
+Result codes
+BO characteristics (static / dynamic / interactive, fallback allowed)
+Update DB & caching design based on revised flow
+⚠️ Note: This summary is AI‑generated from an auto‑transcribed discussion and may contain inaccuracies. Please flag any items that need correction or emphasis.
+FavoritesOptimisationGroup
+ 
+📌 Favorites Optimisation – Timeline Release Planning (3 June 2026)
+ 
+Key Discussion Points
+ BFF: To prepare TD  and discuss with Koh Tze Yong / Tze Wei and brief to Enouvo Hao Xinxing
+Can target for Enouvo to start work on maybe 8/9/10 June onwards after BFF TD is ready, I will share this plan with Khanh in tomorrow's Daily SU 
+ WSDK/e-App Deployed to SIT, but issue detected, resolving bug and aim to re-deploy to SIT with fix by 10 June Shero Gooi Jia Mun
+ Flutter : UI started earlier by Ze Hung. UI integration, local caching/pagination to do, integration with WSDK API to do Noel Mari Velasco, Deandra Paramita
+Implementation: ~ 2 weeks after WSDK in SIT (WSDK's timeline in SIT is 10 June)
+QA Sekhar Ashwani, Kelvin Tan Kai Wen: Start to build up Test case plan, discuss on what can be automated 
+Test Data in SIT (3 types of BO only: Static, Dynamic, Interactive)
+15 June start: SIT Tentatively duration ~1 week
+Re-use test data from migration test cases for the My Favourite list data
+Option: Insert the test data into Member DB
+Hao Xinxing to prepare the test accounts for testing
+Go through the Checklist for testing
+QA in UAT: Tentatively ~2 week
+Testing for all BOs >100+: QA team is working on automated way of testing for the payment flow
+Next checkpoint discussion will be on 16 June 3pm  
+LIVE Release: July PROD (High priority QA
+
+cc Joyce Chua
+ 
+10/June Checkpoint:
+ 
+BFF Hao Xinxing: Confirmed to use V2 Members list to map the data. To share the updated TD with Tze Yong, and update Enouvo, give them heads-up on which areas they can expect some changes.After Enouvo completion, 1 day for Noel's Flutter integration, followed by QA in SIT. 
+ 
+ 
+WSDK Shero Gooi Jia Mun: API integration ready and ported those BOs without errors to SIT environment already, pending 20% of list of BOs test cases with some errors, after tested will deploy to SIT by 12/June. Clean up and sanity checks some BOs data with Danny, Beng Yee. 
+ 
+ 
+Flutter Noel Mari Velasco: Pending SIT endpoint to be ready. Insert the favourites list data and provide to BFF, XX will help to mock the data. After BFF ready, return the actual data response. Local caching/pagination done, currently catering for edge cases. Do check also Shero's updated list of API Specs. Overall estimated require another 3-4 days.
+ 
+ 
+Members Danny Tan: Testing in UAT (SIT testing done by Enouvo) for Soft Delete (small effort)-->  Connect WSDK to V2 directly and test the response. Slight dependency: BFF API will call the Soft Delete
+ 
+ 
+QA Sekhar Ashwani: Retrieve list of top 20 BOs from Shero. Build up the test cases and prepare to share with the team from week of 15 June (Reuse from Migration test cases). Retrieve list of test data account from Alex/Kelvin/XX. 
+ 
+ 
+Roll-out plan: Plan for (Controlled release) progressive roll-out, plan for implementation of feature on/off flag for white-listed internal PROD users. For PROD release, will use staggered phased % release (start by e.g. 5%). Fall-back plan: Use WSDK to call Favourite List (if BFF route fails). Cater for testing if Flutter version fails Noel Mari Velasco, Hao Xinxing, Sekhar Ashwani
+ 
